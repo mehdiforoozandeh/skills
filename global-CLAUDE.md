@@ -94,8 +94,10 @@ Before and after compacting, restate in 3 lines what we are doing, what we decid
 - Skills repo: `~/skills` (github.com/mehdiforoozandeh/skills), symlinked into `~/.claude/skills/`.
 - GitHub auth on this Mac is HTTPS, not SSH.
 
-## HPC clusters (Fir primary, Nibi failover)
-Reach both through the `hpc` command. Load the `hpc-workspace` and `slurm-hpc` skills for the rest.
+## HPC clusters (Fir primary, Nibi failover, Solar third)
+Reach all three through the `hpc` command. Load the `hpc-workspace` and `slurm-hpc` skills for the rest.
+- Pick in that order. Use Solar only when Fir and Nibi have no allocation or capacity. Solar needs the university VPN.
 - Always pass `-o BatchMode=yes` to raw `ssh`/`rsync`.
-- If a command exits 69, the tunnel is down. Tell me to run `hpc up fir`, and wait. Never authenticate on my behalf.
-- Datasets never come to this laptop. Cluster-to-cluster moves go through Globus.
+- If a command exits 69, the tunnel is down. Tell me to run `hpc up <cluster>`, and wait. Never authenticate on my behalf.
+- Never poll a scheduler in a loop. Check job state once per step.
+- Datasets never come to this laptop. Fir and Nibi move data through Globus. Ask me before moving a dataset to Solar.
