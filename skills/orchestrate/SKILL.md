@@ -8,7 +8,7 @@ description: >-
 license: MIT
 metadata:
   author: Mehdi Foroozandeh
-  version: "1.0"
+  version: "1.1"
 ---
 
 # orchestrate: brief, review, merge, repeat
@@ -31,6 +31,20 @@ Two facts about the harness, verified on this machine, shape the mechanics:
   and `git status` in the repo never see them.
 - A subagent can read any absolute path on the machine, including the plan file in the
   main checkout. So briefs point at the plan file and paste only the chunk's own lines.
+
+## Is this an orchestrate task?
+
+Orchestrate is for execution: a goal that splits into known chunks with disjoint files.
+Size the run to the task, because a multi-agent run costs several times the tokens of one
+agent:
+
+- One agent can finish it in one sitting: do it inline or with one builder. No plan.
+- It splits into 2 to 6 chunks: one or two waves.
+- More than 6 chunks: consider the Workflow tool (see the end of this skill).
+- The steps are sequential and each needs the last one's result: one agent. Extra agents
+  add hand-offs and no speed.
+- The goal is an open problem, i.e. no one knows the chunks yet, and a check can
+  tell a right answer from a wrong one: that is a search. Use `swarm`.
 
 ## The loop
 
@@ -94,6 +108,9 @@ with the broken rule named, and stop if the second plan breaks one too.
 - Every chunk is one agent, one sitting, no questions.
 - Every acceptance criterion is a command with an expected result, not a sentence.
 - Owned test files are named by path, never as a directory.
+- Each chunk's Test is its done-contract, fixed before the builder starts. A builder may
+  add tests. It must not weaken, skip or delete the tests its Test command runs. The
+  reviewer checks the diff for that.
 - In a longrun run, every chunk serves at least one ledger row.
 
 **Plan review.** Before any builder launches, spawn one fresh read-only reviewer with the

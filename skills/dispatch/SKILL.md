@@ -1,14 +1,14 @@
 ---
 name: dispatch
 description: >-
-  Pick the model for each subagent: Opus to write or run, Sonnet to read, a Haiku swarm
+  Pick the model for each subagent: Opus to write or run, Sonnet to read, a Haiku sweep
   for wide read-only fan-outs, grok for heavy work that is cheap to check. Read BEFORE
   every subagent spawn. Triggers: "spawn subagents", "fan out", "run these in parallel",
   "which model should this agent use".
 license: MIT
 metadata:
   author: Mehdi Foroozandeh
-  version: "1.0"
+  version: "1.1"
 ---
 
 # dispatch — the right worker for the job
@@ -33,21 +33,21 @@ Ask one question: **does this agent write or run anything?**
 |---|---|---|
 | **Build** | `opus` | Writes files, edits code, runs commands, implements, designs, works through complex logic, or produces a judgment you'll act on directly |
 | **Read** | `sonnet` | Read-only. Search, research, market research, reading, extracting, summarizing, mapping a codebase. **Sonnet never writes.** |
-| **Swarm** | `haiku` | Only inside a fan-out of **more than five read-only agents dispatched in one batch**, on a breadth sweep or brainstorm — where coverage matters more than any single agent's answer |
+| **Sweep** | `haiku` | Only inside a fan-out of **more than five read-only agents dispatched in one batch**, on a breadth sweep or brainstorm — where coverage matters more than any single agent's answer |
 
 A judgment the parent will act on is Build-lane even when nothing gets written — reconciling
 conflicting sources, picking between options, deciding whether something is sound. Plain
 extraction and summary stay in Read.
 
 "One batch" means spawned together in a single dispatch. Eight agents run two at a time
-across a task are eight Read-lane agents, not a swarm.
+across a task are eight Read-lane agents, not a sweep.
 
 **Opus is the ceiling.** Never auto-route to `fable`; a subagent smarter than the parent
 means judging output the parent could not have produced. It unlocks only when the user
 writes the word — *fable*, or a specific model ID. A capability request ("use the best
 model", "this one's hard, go all out") is **not** naming it: that caps at `opus`.
 
-**Haiku exists only in the swarm lane.** A lone Haiku agent is never the right call — if
+**Haiku exists only in the sweep lane.** A lone Haiku agent is never the right call — if
 it's worth one agent, it's worth Sonnet. The one exception: a hook-run headless capture, such as
 crux's background sweep, may use a lone Haiku agent.
 
@@ -80,6 +80,10 @@ Effort per task: `xhigh` for deep analysis where the answer is the deliverable, 
 by default, `medium` for mechanical sweeps, `low` for smoke tests only. Higher effort
 spends the other meter, so when in doubt go up.
 
+Grok is also a second model family. In a `swarm` run, where an external verifier
+checks every candidate, give some searchers grok: agents on one model converge on the
+same ideas, and a second family breaks that.
+
 Grok runs in its own process and **cannot see this conversation**. A thin answer almost
 always means a thin brief. Mechanics, brief format and failure modes are in
 `references/grok.md` — read it before the first grok call of a session.
@@ -107,7 +111,7 @@ Everything else stays in its lane. Don't invent a fifth condition mid-task.
 **Do not set an effort parameter** — subagents inherit the session's effort, and that's
 correct. Shape depth through the prompt instead, which costs nothing:
 
-- Swarm agents: *"Answer from the first solid match. Don't verify, don't survey alternatives."*
+- Sweep agents: *"Answer from the first solid match. Don't verify, don't survey alternatives."*
 - Build agents on design or root-cause work: *"Verify by a second method before returning."*
 - Read agents: neither — let them work at their natural depth.
 
@@ -147,7 +151,7 @@ purpose, not by forgetting.
 - **Not for the main loop.** Dispatch routes subagents. Your own model is the user's choice.
 - **Not a reason to spawn.** If the work is faster done inline, do it inline. Routing a
   subagent you shouldn't have spawned saves nothing.
-- **Not a swarm generator.** Five-plus agents is a *precondition* for Haiku, not a target.
+- **Not a sweep generator.** Five-plus agents is a *precondition* for Haiku, not a target.
   Don't inflate a fan-out to unlock the cheap tier.
 
 ## Quick reference
