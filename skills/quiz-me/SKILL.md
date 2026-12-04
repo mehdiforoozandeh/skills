@@ -125,7 +125,7 @@ Two disqualifiers, both lookups wearing a question's clothes:
   raw score or the noise-corrected one."*
 - **Status and location.** Which module received a fix, how many of N items are done, what's
   still open, where something lives, how far along a migration is. That is progress reporting —
-  it belongs in `situate`, and a miss on it means only "hasn't read it lately."
+  it belongs in `brief`, and a miss on it means only "hasn't read it lately."
 
 Values and locations may appear *inside* an option as incidental colour. They may never be the
 thing being chosen between.
