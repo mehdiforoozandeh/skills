@@ -14,6 +14,11 @@ Columns, for each leaf (a branch tip that no other branch contains):
   vs-base   'clean', or the files a merge into the base would conflict on
   worktree  the worktree that has it checked out, and 'dirty' if it has
             uncommitted changes
+
+It also lists every open and draft pull request (through `gh`, when the repo
+has a GitHub remote), with where its head branch stands: a leaf, subsumed by
+a leaf, already in the base, or missing; and the PR it is stacked on, when its
+base is another PR's head branch.
 """
 import argparse, json, os, subprocess, sys
 from itertools import combinations
@@ -47,14 +52,17 @@ def main():
     ap.add_argument("--json")
     a = ap.parse_args()
     repo, base = os.path.abspath(a.repo), a.base
+    remote = base.split("/")[0] if "/" in base else "origin"
 
     if not a.no_fetch:
-        git(repo, "fetch", "--prune", "--quiet", "--all")
+        # Only the base's own remote: other remotes (a cluster mirror, say) may
+        # need a login, and their branches are not candidates for this base.
+        git(repo, "fetch", "--prune", "--quiet", remote)
     base_sha = out(repo, "rev-parse", base).strip()
 
     # Branch names grouped by tip. A local branch and its origin copy with the
     # same tip collapse into one entry.
-    refs = out(repo, "for-each-ref", "refs/heads", "refs/remotes",
+    refs = out(repo, "for-each-ref", "refs/heads", f"refs/remotes/{remote}",
                "--format=%(refname:short)\t%(objectname)\t%(committerdate:short)"
                "\t%(authorname)\t%(subject)")
     tips = {}
@@ -133,6 +141,38 @@ def main():
                 pair_conflicts.append({"a": leaves[x]["names"][0],
                                        "b": leaves[y]["names"][0], "files": c})
 
+    # Open and draft pull requests, read through gh. Skipped when gh fails.
+    prs = []
+    p = subprocess.run(["gh", "pr", "list", "--state", "open", "--limit", "500", "--json",
+                        "number,title,isDraft,headRefName,baseRefName,isCrossRepository,updatedAt"],
+                       cwd=repo, capture_output=True, text=True)
+    pr_note = None if p.returncode == 0 else f"gh pr list failed: {p.stderr.strip()[:200]}"
+    if p.returncode == 0:
+        name2sha = {n: sha for sha, t in tips.items() for n in t["names"]}
+        leaf_of = {}
+        for s_, t in leaves.items():
+            for n in t["names"]:
+                leaf_of[n] = t["names"][0]
+        head2pr = {}
+        raw = json.loads(p.stdout)
+        for pr in raw:
+            head2pr.setdefault(pr["headRefName"], pr["number"])
+        for pr in raw:
+            h = pr["headRefName"]
+            sha = None if pr["isCrossRepository"] else (name2sha.get(f"origin/{h}") or name2sha.get(h))
+            if pr["isCrossRepository"]:
+                where = "fork"
+            elif sha is None:
+                where = "branch missing"
+            elif sha in leaves:
+                where = "leaf"
+            elif sha in contained_in:
+                where = "subsumed by " + ahead[contained_in[sha][0]]["names"][0]
+            else:
+                where = "in base"
+            stacked = head2pr.get(pr["baseRefName"]) if pr["baseRefName"] != base.split("/")[-1] else None
+            prs.append({**pr, "where": where, "stacked_on": stacked})
+
     # Markdown report.
     order = sorted(leaves.values(), key=lambda t: t["date"], reverse=True)
     print(f"# Branch survey of {repo}\n")
@@ -165,6 +205,19 @@ def main():
     else:
         print("None.")
 
+    print("\n## Open pull requests\n")
+    if pr_note:
+        print(pr_note)
+    elif not prs:
+        print("None.")
+    else:
+        print("| PR | draft | head | base | head branch | updated | title |")
+        print("|---|---|---|---|---|---|---|")
+        for pr in sorted(prs, key=lambda x: x["number"]):
+            base_s = pr["baseRefName"] + (f" (on #{pr['stacked_on']})" if pr["stacked_on"] else "")
+            print(f"| #{pr['number']} | {'yes' if pr['isDraft'] else 'no'} | {pr['headRefName']} | "
+                  f"{base_s} | {pr['where']} | {pr['updatedAt'][:10]} | {pr['title'][:60]} |")
+
     if a.json:
         for t in list(ahead.values()):
             t["commits"] = sorted(t["commits"])
@@ -173,7 +226,7 @@ def main():
                        "leaves": order, "pair_conflicts": pair_conflicts,
                        "subsumed": {ahead[s]["names"][0]: [ahead[o]["names"][0] for o in c]
                                     for s, c in contained_in.items()},
-                       "merged": [t["names"] for t in merged]}, f, indent=1, default=list)
+                       "merged": [t["names"] for t in merged], "prs": prs}, f, indent=1, default=list)
 
 
 if __name__ == "__main__":
