@@ -8,7 +8,7 @@ description: >-
 license: MIT
 metadata:
   author: Mehdi Foroozandeh
-  version: "1.0"
+  version: "1.1"
 ---
 
 # principles
@@ -34,6 +34,11 @@ Done when every picked principle has either changed the plan or been named as al
   research task in iterations of days, in the order a paper is written: Methods first, then
   results, discussion and conclusions, each iteration a result that stands on its own. Use
   the fewest iterations, each with the maximum number of parallel paths.
+- [`paired-control`](principles/paired-control.md) -- Every hypothesis runs its own
+  paired control (same configuration minus the change, same array, matched seeds). Never
+  borrow a baseline from another experiment.
+- [`prove-presence`](principles/prove-presence.md) -- A check must measure that a thing is
+  present. An empty result, a missing process or a silent query is not evidence.
 
 ## Add a principle
 
