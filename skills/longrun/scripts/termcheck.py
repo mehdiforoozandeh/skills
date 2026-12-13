@@ -9,7 +9,10 @@ Rules, in order, for each word of prose (code spans, paths, URLs and numbers ski
   1. the PI's: the word or its stem is in pi_vocab.txt;
   2. admitted: the word is a GLOSSARY.md term with status admitted (a phrase term unlocks
      only as the whole phrase);
-  3. ordinary English: wordfreq Zipf >= ZIPF (default 3.5);
+  3. a real word or field name: wordfreq Zipf >= WORD_ZIPF, or listed in MeSH or Papers
+     with Code. These are what `propose` would admit offline, so the hook does not block
+     them (blocking them cost ~250 Stop-hook rounds over 6 runs, mostly on terms such
+     as rsync, binomial and checkpoint);
   4. otherwise flagged ("rare"; "rejected" if the glossary rejected it).
 Coined labels (letters mixed with digits, or snake_case) in prose are flagged unless they
 are the PI's. Accessions, hashes, chromosome and histone-mark names pass.
@@ -45,7 +48,6 @@ import subprocess
 import sys
 import time
 
-ZIPF = float(os.environ.get("LONGRUN_ZIPF", "3.5"))
 PHRASE_N = int(os.environ.get("LONGRUN_PHRASE_N", "5"))
 TITLE_MIN = int(os.environ.get("LONGRUN_TITLE_MIN", "10"))
 # wordfreq knows real words down to Zipf ~1 (reran 1.5, autoencoder 1.1); every coined
@@ -266,7 +268,7 @@ def check(run, text, reply_id=None):
     for w in set(words(re.sub(LABEL, " ", prose))):
         if len(w) < 3 or run.known_word(w):
             continue
-        if any(zipf(s) >= ZIPF for s in stems(w)):
+        if any(zipf(s) >= WORD_ZIPF for s in stems(w)) or in_lists(w):
             continue
         flags.setdefault(w, "rare")
     for t in list(flags):

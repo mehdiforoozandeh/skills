@@ -9,7 +9,7 @@ description: >-
 license: MIT
 metadata:
   author: Mehdi Foroozandeh
-  version: "1.0"
+  version: "1.1"
 ---
 
 # longrun: one goal, many days, a disposable context
@@ -38,7 +38,8 @@ too.
 
 Hooks (installed globally, active only where `.longrun/` exists):
 - After each compaction or resume, `scripts/reinject.sh` prints the state page, the open
-  P0 and P1 rows, and the decisions in force.
+  P0 and P1 rows, and the decisions in force. It prints `AUDIT DUE` when the last audit
+  in `LOG.md` is over 24 hours old.
 - Before each compaction, `scripts/precompact.sh` supplies the summary instructions.
 - `scripts/guard.sh` denies Edit and Write on the `protected=` folder. The PI's
   documents are the constitution: the agent proposes a diff and the PI applies it. It
@@ -46,8 +47,10 @@ Hooks (installed globally, active only where `.longrun/` exists):
   `pi_vocab.txt` and `pi_phrases.txt`; only `termcheck.py` writes those.
 - `scripts/termcheck.py` (run by the hooks with `~/.claude/longrun-venv/bin/python`)
   checks vocabulary. `UserPromptSubmit` adds the PI's typed words to `pi_vocab.txt`.
-  `Stop` checks each reply and blocks it while it uses a term that is not admitted;
-  the follow-up correction may repeat the terms it corrects.
+  `Stop` checks each reply and blocks it while it uses a label (letters with digits, or
+  snake_case), a rejected term, or a word that is neither a real word nor a field name.
+  Real words and MeSH or Papers with Code names pass. The follow-up correction may
+  repeat the terms it corrects.
   `PostToolUse` checks `STATE.md` and the files matched by `pi_files=` in `config`.
   `termcheck.py propose` admits or rejects a term with no LLM and no PI step (see Terms).
   It reads MeSH and Papers with Code lists in `~/.claude/longrun-data`, which `init.sh`
@@ -106,40 +109,34 @@ deviation.
 wrote in the instructions folder. In text the PI reads, use the PI's words, ordinary
 English, or an established field term the glossary admitted. Everything else, including
 any name you or another agent made up, is said in plain words, every time.
-- To use a field term the PI never used, run
-  `termcheck.py propose "<term>" "<gloss of 1 to 10 words without the term>"` once.
-  The script admits a real word (one wordfreq knows), a name MeSH or Papers with Code
-  lists, or a term at least 10 paper titles contain. It rejects invented words, phrases
-  made of ordinary words ("oracle floor"), and snake_case labels such as `p16_sv`. Its
-  ruling is final; you cannot edit `GLOSSARY.md` or the vocabulary files. An admitted
-  real word in a new sense ("rung" for a replicate level) still needs its gloss: gloss
-  every admitted term the first time the PI reads it.
+- Gloss every field term the PI never used, the first time the PI reads it. The Stop
+  hook passes real words, so the gloss is your job.
+- To use a multi-word term or a rare name the hook flags, run
+  `termcheck.py propose "<term>" "<gloss of 1 to 10 words without the term>"` once. It
+  admits a term at least 10 paper titles contain and rejects invented words, phrases
+  made of ordinary words ("oracle floor"), and snake_case labels. Its ruling is final;
+  you cannot edit `GLOSSARY.md` or the vocabulary files.
 - A term becomes the PI's only when the PI types it. Never ask the PI to approve a term.
 - When the Stop hook flags a reply, the PI has already read it: send one short
   correction line ("'X' above means ..."), not a rewrite. Fix a flagged file by editing it.
 - The hook cannot catch an ordinary word used as a new name ("oracle floor",
   "replicate ladder", "screening" for a first pass). Avoid them; the auditor checks.
-- Text for the PI uses admitted glossary terms and plain words; chunk ids, kit ids and dataset
-  version codes stay in the plan and the log.
+- Chunk ids, kit ids and dataset version codes stay in the plan and the log. The hook
+  flags them in text for the PI every time, so never let one reach a reply.
 
 **Probe, then batch.** Before submitting N jobs of a kind, run one at real scale and
 read its time, peak memory and output. Set limits from the measurement. Check the
 cluster's file and space quota and its reservations before a large submission.
 
-**Numbers.** Every number told to the PI cites the file or command it came from. Every
-log line goes through `<skill>/scripts/log.sh "<text>"`, which stamps the real UTC time.
+**Log.** Every log line goes through `<skill>/scripts/log.sh "<text>"`, which stamps the
+real UTC time. An agent's own clock guess drifts across compactions.
 
-**Asking.** The supervisor rule in the global CLAUDE.md applies. Ask only when a choice
-would appear in the paper's main text, contradicts a decision in force, or adds a metric
-or a ledger row. Decide every other choice yourself and log it in `DECISIONS.md` with
-provenance `agent`; never surface it as a blocker. Before asking, check the PI's files
-and run any check under 15 minutes. Include the cost of each option. A question
-unanswered after one ask is decided with the recommendation and logged. While
-work is in flight, ask in chat and keep the ask in `STATE.md`; keep every workstream
-the question does not block moving.
-
-**Turns.** A turn started by a background notification with no new result ends with
-one line. Open asks are listed in full only when the list changes.
+**Asking.** The supervisor rule in the global CLAUDE.md applies, with three additions
+for a run that lasts days. First, a choice that contradicts a decision in force or adds
+a metric or a ledger row is also a question. Second, before asking, check the PI's files
+and run any check under 15 minutes. Third, a question unanswered after one ask is
+decided with the recommendation and logged, because the run must not stall overnight.
+Keep each open ask in `STATE.md`, and keep every workstream it does not block moving.
 
 **Own jobs.** Cancel or hold this run's own cluster jobs with
 `<skill>/scripts/cancel-own.sh <cluster> cancel|hold <jobid...>`. It touches only jobs
@@ -155,16 +152,19 @@ requeue), so they survive the laptop session.
   to `STATE.md`.
 - `STATE.md` is rewritten, never appended. Keep it under its cap.
 - After a compaction, the hook prints the state page. Read the files it names before
-  acting, then spawn `longrun-auditor`.
+  acting.
 - A file over its cap is a defect to fix in the same turn: move history to `LOG.md`,
   collapse superseded decisions.
 
 ## Milestones and audits
 
-Spawn the `longrun-auditor` agent after each compaction and at each milestone. It reads
+Spawn the `longrun-auditor` agent at each milestone and whenever the hook prints
+`AUDIT DUE` (no audit in 24 hours). The old rule, an audit after every compaction,
+was skipped in practice: a 7-day run with about 12 compactions had no audit. A hook
+line is harder to skip than a rule in this file. The auditor reads
 the files and the repo and returns only what changed since its last audit: open P0 and
 P1 rows, effort by tier, new terms, contradictions with decisions, and PI requirements
-no row covers. Log a one-line summary with `log.sh` (the auditor reads the last one).
+no row covers. Log its `audit:` line with `log.sh`; the auditor and the hook both find the last audit by it.
 Act on its findings; tell the PI only the ones that need the PI.
 
 A milestone report to the PI (the "GOOD NEWS" kind) is one paragraph and carries a

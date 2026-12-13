@@ -8,7 +8,7 @@ description: >-
 license: MIT
 metadata:
   author: Mehdi Foroozandeh
-  version: "1.1"
+  version: "1.2"
 ---
 
 # orchestrate: brief, review, merge, repeat
@@ -40,7 +40,10 @@ agent:
 
 - One agent can finish it in one sitting: do it inline or with one builder. No plan.
 - It splits into 2 to 6 chunks: one or two waves.
-- More than 6 chunks: consider the Workflow tool (see the end of this skill).
+- More than 6 chunks in a fixed graph, where a reviewer agent can do the review: the
+  Workflow tool runs this loop deterministically. Use it only when the user typed
+  `/orchestrate`, because a skill that fired on its own is not the opt-in Workflow
+  requires. Load `workflow-authoring` first.
 - The steps are sequential and each needs the last one's result: one agent. Extra agents
   add hand-offs and no speed.
 - The goal is an open problem, i.e. no one knows the chunks yet, and a check can
@@ -56,9 +59,9 @@ Each step ends on a checkable condition. Do not move on before it holds.
 
 ### 1. Plan into a file
 
-Spawn one planner. It runs on `fable`: the user wrote that into this skill, which is the
-naming dispatch requires. If someone else installs this skill, they change this line.
-The planner reads the repo. You do not. Its output is one file:
+Spawn one planner on `fable`. The user named it in this skill, which dispatch accepts;
+the plan sets every later step, so it gets the strongest model. The planner reads the
+repo. You do not. Its output is one file:
 
 ```
 <repo root>/.orchestrate/plan.md
@@ -128,21 +131,19 @@ in the Build lane: you act on its verdict. It returns findings under these headi
 Send the findings to the planner once to amend the plan, and log the review. A finding
 that needs the user goes under Decisions needed.
 
-**Commit policy.** Builders commit on their chunk branches, and merging a chunk creates
-a commit on the working branch. CLAUDE.md forbids commits unless the user asked. So the
-plan summary you post ends with one ask: permission for builders to commit on `chunk/*`
-branches and for you to merge them into the working branch, local only, no push. If the
-user's request already granted it ("commits ok", "merge as you go"), skip the ask.
-The summary also asks how many minutes the user will spend reading the final report,
-unless he already said. Record the answer in the plan's Goal section. Nothing else in
-this skill waits for the user.
+**Branches.** If the repo is on its default branch, create a working branch first, named
+`orchestrate/<short task slug>`. Builders commit on `chunk/*` branches and you merge them
+into the working branch; CLAUDE.md allows commits and pushes on your own branches, so
+none of this needs an ask. Nothing in this skill merges into or pushes to the default
+branch.
 
-If the repo is on its default branch, create a working branch first, named
-`orchestrate/<short task slug>`, and merge into that. CLAUDE.md asks for it.
+**Report length.** The final report fits a 2 to 3 minute read unless the user gave
+another length. Record the length in the plan's Goal section.
 
 **Done when:** the plan file exists, passes every rule, the plan review is logged and
-acted on, the Decisions needed section is empty or answered, you have posted a five-line
-summary to the user, the commit policy is granted, and the reading time is recorded.
+acted on, the Decisions needed section is empty or answered, and you have posted a
+five-line summary to the user. Do not wait for a reply unless Decisions needed has an
+open item.
 
 ### 2. Spawn a wave
 
@@ -239,6 +240,9 @@ lane. Keep the running total in the plan's Log.
 - **Stop.** The Open line names a decision only the user can make, or the chunk has hit
   three retries. Finish every other chunk you can, then stop and ask.
 
+A builder that died with no slip (a session limit, a crash) is re-spawned on the same
+brief in the same worktree. It counts no retry, because the brief was not the problem.
+
 An Open line that names an environment defect, not a decision, is yours to settle: a
 wrong test command form, a missing directory, a tool on a different path. Amend the plan
 file, log the amendment, and tell the next builders in their briefs.
@@ -266,22 +270,23 @@ A failed criterion is a new chunk: brief it, run it, review it, verify again. Tw
 rounds is the cap. A criterion still failing after the second round is a stop: report it
 as open with the verifier's observed output.
 
-**Done when:** every criterion passes. Then write the report, sized to the reading time
-in the plan's Goal. Overflow goes to a supplement file next to the plan, not meant to be
+**Done when:** every criterion passes. Then write the report, sized to the length in the
+plan's Goal. Overflow goes to a supplement file next to the plan, not meant to be
 read. Give every number in the report its source file.
 
-**Number check.** Before the report reaches the user, spawn fresh `sonnet` agents, one per
-report section. Each checks every number in its section against the source file and lists
-each mismatch with its location in the report and its source. They edit nothing. You fix
-the mismatches, then send the report:
+**Number check.** If the report states measured numbers, spawn one fresh `sonnet` agent
+with the report and its source files before the user sees it. It checks every number
+against its source and lists each mismatch with its location. It edits nothing; you fix
+the mismatches. One agent per section was the old rule and was almost never run. Then
+send the report:
 
 - What shipped, in one paragraph.
 - **Overturned:** earlier claims this work contradicted, each with what overturned it,
   or "none".
 - One line per chunk: id, retries, outcome.
 - What is uncommitted, and what is left behind: the plan file, the worktrees under
-  `<repo parent>/.orchestrate-wt/`, and the `chunk/*` branches. You do not remove them. Give the
-  cleanup commands and let the user run them, per the tidy rule in CLAUDE.md.
+  `<repo parent>/.orchestrate-wt/`, and the `chunk/*` branches. You do not remove them.
+  Give the cleanup commands, because CLAUDE.md asks before deletes.
 - The "What I need from you" block, per CLAUDE.md.
 
 ## Nesting
@@ -303,16 +308,8 @@ lossy summary and a merge. Use a lead only when a flat wave would not fit.
 
 - **No new dependency and no environment change** without asking. A builder that needs
   one says so on its Open line, and that is a stop.
-- **No push**, ever, under this skill. Merges are local commits under the commit policy.
-
-## When to use Workflow instead
-
-If the plan is a fixed graph of more than six chunks in two or more waves, and review
-can be a reviewer agent rather than you, the Workflow tool runs the same loop
-deterministically. Use it only when the user typed `/orchestrate` themselves; a skill
-that fired on its own is not the opt-in the Workflow tool requires. Load
-`workflow-authoring` first. For anything smaller, the Agent tool and this loop are
-enough, and the review stays with you.
+- **No merge into or push to the default branch.** Push the working branch after each
+  merged wave, so the work exists off this machine.
 
 ## Quick reference
 
@@ -322,7 +319,7 @@ builder    → per dispatch (Build lane), own worktree, background, commits on c
 reviewer   → per dispatch (Build lane), read-only, only when a diff is over 300 lines
 verifier   → per dispatch (Build lane), runs the acceptance criteria, one line each
 plan check → per dispatch (Build lane), read-only, once before wave 1
-num check  → sonnet, one per report section, lists mismatches, edits nothing
+num check  → one sonnet, only if the report has numbers, edits nothing
 you        → brief, read slips and diffs, merge, log, re-brief, report
 
 plan breaks a rule            → back to planner once, rule named; twice is a stop
@@ -330,6 +327,7 @@ slip: partial or blocked      → sharper brief, same tier, same worktree, count
 Open line is an env defect    → amend the plan, log it, tell the next briefs
 Open line is a user decision  → finish the rest, stop, ask
 three retries on one chunk    → finish the rest, stop, ask
+builder died with no slip     → same brief, same worktree, no retry counted
 merge conflict                → plan was wrong, back to planner once
 criterion fails at the end    → new chunk, then verify again; two rounds is the cap
 ```
