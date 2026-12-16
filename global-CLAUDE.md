@@ -102,6 +102,7 @@ Before and after compacting, restate in 3 lines what we are doing, what we decid
 Reach all three through the `hpc` command. Load the `hpc-workspace` and `slurm-hpc` skills for the rest.
 - Pick in that order. Use Solar only when Fir and Nibi have no allocation or capacity. Solar needs the university VPN.
 - Always pass `-o BatchMode=yes` to raw `ssh`/`rsync`.
-- If a command exits 69, the tunnel is down. Tell me to run `hpc up <cluster>`, and wait. Never authenticate on my behalf.
+- If Fir or Nibi does not answer, check https://status.alliancecan.ca first. It shows if the cluster is down or if only we cannot reach it. In an outage, tell me the incident and do not ask me to log in.
+- If a command exits 69 and the cluster is not in an outage, the tunnel is down. Tell me to run `hpc up <cluster>`, and wait. Never authenticate on my behalf.
 - Never poll a scheduler in a loop. Check job state once per step.
 - Datasets never come to this laptop. Fir and Nibi move data through Globus. Ask me before moving a dataset to Solar.
