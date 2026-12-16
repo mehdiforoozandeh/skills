@@ -2,9 +2,9 @@
 name: dispatch
 description: >-
   Pick the model for each subagent: Opus to write or run, Sonnet to read, a Haiku sweep
-  for wide read-only fan-outs, Gemini for heavy work that is cheap to check a second
-  opinion, or an image. Read BEFORE every subagent spawn. Triggers: "spawn subagents", "fan out",
-  "run these in parallel", "which model should this agent use", "use gemini",
+  for wide read-only fan-outs, Gemini for heavy work that is cheap to check, a second
+  opinion, or an image. Read BEFORE every subagent spawn. Triggers: "spawn subagents",
+  "fan out", "run these in parallel", "which model should this agent use", "use gemini",
   "generate an image".
 license: MIT
 metadata:
