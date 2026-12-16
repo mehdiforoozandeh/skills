@@ -8,7 +8,7 @@ description: >-
 license: MIT
 metadata:
   author: Mehdi Foroozandeh
-  version: "1.2"
+  version: "1.3"
 ---
 
 # orchestrate: brief, review, merge, repeat
@@ -156,8 +156,8 @@ Agent({ description: "<id> <name> [<tier>]", model: <per dispatch>,
         run_in_background: true, prompt: <brief> })
 ```
 
-Builders write and run, so dispatch puts them in the Build lane. Dispatch's grok lane
-does not apply to builders here: grok runs through Bash, and the slip and the task
+Builders write and run, so dispatch puts them in the Build lane. Dispatch's Gemini lane
+does not apply to builders here: Gemini runs through Bash, and the slip and the task
 notification below need the Agent tool.
 
 **The brief.** To write it, read only the chunk's own section of the plan file, for
