@@ -57,6 +57,10 @@ Deliver what was asked, at the scope intended. If the request seems mistaken, sa
 - No new dependency, package, or environment change without asking.
 - Every line you change must trace to something I asked for. Name an unrelated problem in one sentence; do not fix it.
 
+## Iteration loops
+- Our currencies are time, tokens and compute (TTC). Get the most value for the least TTC. The default priority is time > tokens > compute. Say so when another one is the real limit.
+- Before the third pass of the same loop (change, observe, feedback, refine), load the `tight-loop` skill. Measure each step and fix the slowest one before you continue.
+
 ## Check the authority, not a copy
 - Check the source of truth before you say something exists or does not. `git fetch` and read `origin/main`. Search every branch. If it lives on a cluster, look on the cluster.
 - Prefer the artifact to the description of it: code over docs, the file on disk over the task that claims it.
