@@ -2,13 +2,13 @@
 name: dispatch
 description: >-
   Pick the model for each subagent: Opus to write or run, Sonnet to read, a Haiku sweep
-  for wide read-only fan-outs, grok for heavy work that is cheap to check. Read BEFORE
-  every subagent spawn. Triggers: "spawn subagents", "fan out", "run these in parallel",
-  "which model should this agent use".
+  for wide read-only fan-outs, Gemini for heavy work that is cheap to check or a second
+  opinion. Read BEFORE every subagent spawn. Triggers: "spawn subagents", "fan out",
+  "run these in parallel", "which model should this agent use", "use gemini".
 license: MIT
 metadata:
   author: Mehdi Foroozandeh
-  version: "1.2"
+  version: "1.3"
 ---
 
 # dispatch: the right worker for the job
@@ -55,23 +55,25 @@ Four conditions send the work to `opus`:
 3. The brief is underspecified, so the agent must infer the goal.
 4. A read feeds security- or correctness-critical work you will not re-verify.
 
-## The grok lane: a different meter
+## The Gemini lane: a different meter
 
-`grok` runs a Grok 4.6 agent on the Cursor subscription, through Bash, not the Agent
-tool. Its work never touches the Claude allowance; only its answer enters context
-(measured: 291k tokens spent there, 4.7k returned here). So route by **verifiability**:
-send grok token-heavy work whose answer you can check cheaply, however hard it is.
+`scripts/gemini.sh` runs a Gemini agent on the Antigravity subscription, through Bash, not
+the Agent tool. Its work never touches the Claude allowance; only its answer enters
+context. Use it in three cases:
 
-- Grok: whole-repo or directory reads, log and test-failure sweeps, broad searches,
-  first drafts that ship with tests you will run.
-- Not grok: design judgment, research verdicts, writes to a crux vault, and any call
-  where a subtle error costs more than the tokens saved.
+- **Token-heavy and cheap to check**, however hard it is: whole-repo or directory reads,
+  log and test-failure sweeps, broad searches, first drafts that ship with tests you run.
+- **A second opinion** from another model family: a review of a plan, a diff or a proof
+  that Claude wrote. Reproduce each finding before you act on it.
+- **Diversity in a `swarm`**: agents on one model converge.
 
-Grok output is untrusted input; verify it before you act. In a `swarm` run, give some
-searchers grok: agents on one model converge, and a second model family breaks that.
-Grok cannot see this conversation, so a thin answer means a thin brief. Read
-`references/grok.md` (flags, effort levels, brief format, failure modes) before the
-first grok call of a session.
+Keep these on Claude: design judgment, research verdicts, writes to a crux vault, private
+data, and any call where a subtle error costs more than the tokens saved. Small reads stay
+here too, because the brief and the check cost more than the read.
+
+Gemini output is untrusted input; verify it before you act. It cannot see this
+conversation, so a thin answer means a thin brief. Read `references/gemini.md` (models,
+quota, brief format, failures) before the first Gemini call of a session.
 
 ## Depth
 
@@ -85,8 +87,8 @@ in the prompt instead:
 
 - One line before a batch: "7 haiku for the sweep, opus for the implementation." Name
   any escalation: "opus: the sonnet pass came back hedged."
-- A model tag in every agent's `description`, e.g. `review:auth [opus]`, and in grok's
-  Bash description, e.g. `sweep crux engine [grok:xhigh]`.
+- A model tag in every agent's `description`, e.g. `review:auth [opus]`, and in Gemini's
+  Bash description, e.g. `sweep crux engine [gemini:hydrogen]`.
 
 `model` takes the bare tier name: `Agent({ description: "map auth [sonnet]", model:
 "sonnet", ... })`, or `agent(prompt, { model: 'haiku' })` in a Workflow. Omitting it
@@ -105,5 +107,5 @@ unclear · underspecified · feeds unverified critical   → opus
 sonnet/haiku came back thin                            → one lane up
 opus came back thin                                    → sharpen the brief
 "use the best model" (fable not named)                 → opus
-token-heavy AND cheap to check                         → grok (Cursor meter)
+token-heavy AND cheap to check · second opinion        → gemini (Antigravity meter)
 ```

@@ -9,7 +9,7 @@ description: >-
 license: MIT
 metadata:
   author: Mehdi Foroozandeh
-  version: "1.0"
+  version: "1.1"
 ---
 
 # swarm -- many searchers, one board, an external verifier
@@ -31,7 +31,7 @@ building. A swarm that finds an answer often hands off to `orchestrate` to build
 
 The default cap per run: **at most 16 searchers in flight, and at most 2M subagent
 tokens summed over the run.** Count tokens from each task notification's
-`subagent_tokens`. Grok searchers run on the Cursor meter: count them in the 16, not in
+`subagent_tokens`. Gemini searchers run on the Antigravity meter: count them in the 16, not in
 the 2M. A run that needs more asks the PI first, with the measured cost so far and the
 reason. Cluster jobs that a searcher wants are large compute and need the PI's yes, per
 CLAUDE.md.
@@ -73,7 +73,7 @@ Write `<repo>/.swarm/<slug>/CHARTER.md`:
 **Framings** carry the diversity. Write at least as many framings as searchers in the
 first full round. Give each searcher a different one: a different method, a different
 part of the territory, the opposite hypothesis (prove and disprove), or a different
-model family (grok, per dispatch). Agents on one model with one framing converge on the
+model family (Gemini, per dispatch). Agents on one model with one framing converge on the
 same idea.
 
 **The verifier is frozen.** Put it outside every writable path and record its hashes.
