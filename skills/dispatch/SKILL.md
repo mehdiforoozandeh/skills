@@ -2,13 +2,14 @@
 name: dispatch
 description: >-
   Pick the model for each subagent: Opus to write or run, Sonnet to read, a Haiku sweep
-  for wide read-only fan-outs, Gemini for heavy work that is cheap to check or a second
-  opinion. Read BEFORE every subagent spawn. Triggers: "spawn subagents", "fan out",
-  "run these in parallel", "which model should this agent use", "use gemini".
+  for wide read-only fan-outs, Gemini for heavy work that is cheap to check a second
+  opinion, or an image. Read BEFORE every subagent spawn. Triggers: "spawn subagents", "fan out",
+  "run these in parallel", "which model should this agent use", "use gemini",
+  "generate an image".
 license: MIT
 metadata:
   author: Mehdi Foroozandeh
-  version: "1.3"
+  version: "1.4"
 ---
 
 # dispatch: the right worker for the job
@@ -59,13 +60,14 @@ Four conditions send the work to `opus`:
 
 `scripts/gemini.sh` runs a Gemini agent on the Antigravity subscription, through Bash, not
 the Agent tool. Its work never touches the Claude allowance; only its answer enters
-context. Use it in three cases:
+context. Use it in four cases:
 
 - **Token-heavy and cheap to check**, however hard it is: whole-repo or directory reads,
   log and test-failure sweeps, broad searches, first drafts that ship with tests you run.
 - **A second opinion** from another model family: a review of a plan, a diff or a proof
   that Claude wrote. Reproduce each finding before you act on it.
 - **Diversity in a `swarm`**: agents on one model converge.
+- **Images**: make or edit a schematic, an icon or an illustration.
 
 Keep these on Claude: design judgment, research verdicts, writes to a crux vault, private
 data, and any call where a subtle error costs more than the tokens saved. Small reads stay
@@ -73,7 +75,7 @@ here too, because the brief and the check cost more than the read.
 
 Gemini output is untrusted input; verify it before you act. It cannot see this
 conversation, so a thin answer means a thin brief. Read `references/gemini.md` (models,
-quota, brief format, failures) before the first Gemini call of a session.
+quota, brief format, images, failures) before the first Gemini call of a session.
 
 ## Depth
 
@@ -107,5 +109,5 @@ unclear · underspecified · feeds unverified critical   → opus
 sonnet/haiku came back thin                            → one lane up
 opus came back thin                                    → sharpen the brief
 "use the best model" (fable not named)                 → opus
-token-heavy AND cheap to check · second opinion        → gemini (Antigravity meter)
+token-heavy AND cheap to check · second opinion · image → gemini (Antigravity meter)
 ```
