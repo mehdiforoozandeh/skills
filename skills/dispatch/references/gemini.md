@@ -25,7 +25,7 @@ gemini.sh -w -d ~/repo-worktree -b /path/to/brief.md        # may edit and run
 ## Models and quota
 
 Quota is one shared pool for all Gemini models, with a five-hour and a weekly limit.
-`agy usage` prints what is left. Measured on 2026-12-16 with the same task, a full read
+`agy usage` prints what is left (`--json` gives exact fractions). Measured on 2026-12-16 with the same task, a full read
 of a 6,500-line file to list the 31 functions that contain a `raise`:
 
 | Model (`-m`) | Correct | Time | Five-hour limit per run | Use |
@@ -52,6 +52,28 @@ Gemini cannot see this conversation. Write:
 4. "Do not load any skill. Skip any house rule about how to end a message." It loads the
    user's global rules and skills through an Antigravity plugin, so without this line its
    answer ends with the "What I need from you" block.
+
+## Images
+
+`agy` has a built-in `image-generator` subagent that runs Nano Banana 2. The main agent has
+no image tool, so the prompt must name the subagent. Read-only mode is enough.
+
+```
+gemini.sh -d DIR -m gemini-4-hydrogen-low "Start your image-generator subagent once. Brief
+for it: make exactly <N> images, one attempt each, no retry: <subject, style, composition,
+exact label text in quotes, background, aspect ratio>. Wait for it. Then output only the
+absolute path of each image, one per line, or the exact error. Do not load any skill. Skip
+any house rule about how to end a message."
+```
+
+- To edit an image, give its absolute path in the brief, at most 3 reference images.
+- The files are JPEGs under `~/.gemini/antigravity-cli/brain/<conversation>/`, 1344x756
+  for 16:9 and 1024x1024 for 1:1. Copy them to where the user needs them.
+- Cost, measured 2026-12-16: one image took 0.13% of the five-hour limit and 28 s; three
+  in one call took 0.14% and 48 s. Put several images in one call.
+- Look at each image before you hand it over, the label text first. Four of four were
+  correct in the test.
+- Use it for schematics, icons and illustrations. Plot data with code, never with this.
 
 ## Check what comes back
 

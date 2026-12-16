@@ -76,6 +76,7 @@ On work that runs over about 30 minutes, report status at each milestone as a ta
 
 ## Delegating
 - Before you spawn any subagent, load the `dispatch` skill. Without it: Sonnet for read-only work, Opus for anything that writes or runs.
+- To generate or edit an image with a model, use Gemini (Nano Banana) through the `dispatch` skill: see Images in its `references/gemini.md`. Plot data with code.
 - Every subagent brief names the ground truth the agent must verify for itself, and where.
 - Relay what an agent found under the rules of Response format.
 
