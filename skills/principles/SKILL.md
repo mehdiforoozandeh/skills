@@ -8,7 +8,7 @@ description: >-
 license: MIT
 metadata:
   author: Mehdi Foroozandeh
-  version: "1.1"
+  version: "1.2"
 ---
 
 # principles
@@ -39,6 +39,9 @@ Done when every picked principle has either changed the plan or been named as al
   borrow a baseline from another experiment.
 - [`prove-presence`](principles/prove-presence.md) -- A check must measure that a thing is
   present. An empty result, a missing process or a silent query is not evidence.
+- [`tight-loop`](principles/tight-loop.md) -- The speed of the change-observe-refine loop
+  limits progress. Measure each step, fix the slowest first, and spend time, then tokens,
+  then compute. A fast proxy is fine in development once shown to agree with the full eval.
 
 ## Add a principle
 
