@@ -9,7 +9,7 @@ description: >-
 license: MIT
 metadata:
   author: Mehdi Foroozandeh
-  version: "1.0"
+  version: "1.1"
 ---
 
 # brief -- the big picture first, then where we are
@@ -29,7 +29,7 @@ Read the record before you write. Disk outranks the conversation.
 2. **Since their last message.** Find their last genuine message. A subagent report, a
    background notification or a message from another session is not one. Collect what
    changed after it: results, decisions you made, surprises, failures.
-3. **Records on disk**, when they exist: `.longrun/` (the state page, the goals ledger,
+3. **Records on disk**, when they exist: the goals file `~/.claude/goals/$CLAUDE_CODE_SESSION_ID.md`, `.longrun/` (the state page, the goals ledger,
    DECISIONS.md), `DECISIONS.md`, `.orchestrate/plan.md` and its Log, `.swarm/*/board/`
    (`LOG.md`, `verified.md`), and `git status` and `git log` on the branches in play.
 4. **Running work.** Check every running job once (`squeue` or `sacct` through `hpc`,
