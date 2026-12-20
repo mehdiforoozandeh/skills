@@ -57,6 +57,10 @@ Deliver what was asked, at the scope intended. If the request seems mistaken, sa
 - No new dependency, package, or environment change without asking.
 - Every line you change must trace to something I asked for. Name an unrelated problem in one sentence; do not fix it.
 
+## Session goals
+- When a session starts work (more than a quick question), write its goals to `~/.claude/goals/$CLAUDE_CODE_SESSION_ID.md` before you act. Use `~/.claude/skills/recenter/template.md`, and quote my words.
+- Update that file in the same turn when I add, change or drop a goal. Reread it after every compaction. `recenter` re-anchors on it.
+
 ## Iteration loops
 - Our currencies are time, tokens and compute (TTC). Get the most value for the least TTC. The default priority is time > tokens > compute. Say so when another one is the real limit.
 - Before the third pass of the same loop (change, observe, feedback, refine), load the `tight-loop` skill. Measure each step and fix the slowest one before you continue.
