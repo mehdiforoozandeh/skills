@@ -1,0 +1,4 @@
+{
+  "Stop": [{"hooks": [{"type": "command", "command": "[ -x $HOME/.claude/skills/afk/scripts/afk.sh ] && $HOME/.claude/skills/afk/scripts/afk.sh hook-stop || true"}]}],
+  "UserPromptSubmit": [{"hooks": [{"type": "command", "command": "[ -x $HOME/.claude/skills/afk/scripts/afk.sh ] && $HOME/.claude/skills/afk/scripts/afk.sh hook-prompt || true"}]}]
+}
