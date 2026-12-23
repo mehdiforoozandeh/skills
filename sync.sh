@@ -12,6 +12,12 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOG="$HOME/.claude/skills-sync.log"
 export GIT_TERMINAL_PROMPT=0
 
+# One sync at a time. Sessions that start together would run "git pull" in the same checkouts,
+# which fails with "Cannot fast-forward to multiple branches". A lock older than 10 min is stale.
+LOCK="$HOME/.claude/skills-sync.lock"
+find "$LOCK" -maxdepth 0 -mmin +10 -exec rmdir {} \; 2>/dev/null
+mkdir "$LOCK" 2>/dev/null || exit 0
+
 {
   echo "=== $(date '+%F %T') sync"
   branch="$(git -C "$REPO_DIR" branch --show-current)"
@@ -25,5 +31,5 @@ export GIT_TERMINAL_PROMPT=0
   "$REPO_DIR/install.sh" --core >/dev/null || echo "skills-sync: install.sh --core failed (see $LOG)." >&2
 } 2> >(tee -a "$LOG") >>"$LOG"
 
-nohup "$REPO_DIR/install.sh" --external >>"$LOG" 2>&1 &
+nohup bash -c '"$1/install.sh" --external; rmdir "$2"' _ "$REPO_DIR" "$LOCK" >>"$LOG" 2>&1 &
 exit 0
