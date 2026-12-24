@@ -36,7 +36,7 @@ if [ -n "$BRIEF" ]; then
 
 $PROMPT"
 fi
-[ -n "${PROMPT//[[:space:]]/}" ] || { echo "gemini: empty prompt" >&2; exit 2; }
+[[ "$PROMPT" =~ [^[:space:]] ]] || { echo "gemini: empty prompt" >&2; exit 2; }
 [ -d "$DIR" ] || { echo "gemini: no such directory '$DIR'" >&2; exit 2; }
 command -v agy >/dev/null || { echo "gemini: agy not on PATH" >&2; exit 2; }
 
@@ -58,7 +58,7 @@ ANSWER=$(jq -r '.response // ""' <<<"$OUT" 2>/dev/null)
 jq -r --arg m "$MODEL" '"gemini[\($m)] \(.duration_seconds|round)s · in \(.usage.input_tokens) (cache \(.usage.cache_read_tokens)) out \(.usage.output_tokens) · \(.status) · \(.conversation_id)"' <<<"$OUT" >&2 2>/dev/null
 cat "$ERR" >&2
 
-if [ "$(jq -r '.status' <<<"$OUT" 2>/dev/null)" != "SUCCESS" ] || [ -z "${ANSWER//[[:space:]]/}" ]; then
+if [ "$(jq -r '.status' <<<"$OUT" 2>/dev/null)" != "SUCCESS" ] || [[ ! "$ANSWER" =~ [^[:space:]] ]]; then
   echo "gemini: no answer" >&2
   jq -r '.error // empty' <<<"$OUT" >&2 2>/dev/null
   exit 1
